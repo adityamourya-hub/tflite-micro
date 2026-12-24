@@ -60,6 +60,22 @@ tflm_cc_library(
 )
 
 tflm_cc_library(
+    name = "allocation_failure_test_util",
+    hdrs = [
+        "allocation_failure_test_util.h",
+    ],
+    deps = [
+        "//tensorflow/lite/micro:fake_micro_context",
+        "//tensorflow/lite/micro:micro_arena_constants",
+        "//tensorflow/lite/micro:micro_common",
+        "//tensorflow/lite/micro:micro_compatibility",
+        "//tensorflow/lite/micro:mock_micro_graph",
+        "//tensorflow/lite/micro/arena_allocator:simple_memory_allocator",
+        "//tensorflow/lite/micro/testing:micro_test",
+    ],
+)
+
+tflm_cc_library(
     name = "conv_test_common",
     srcs = [
         "conv_test_common.cc",
@@ -68,6 +84,7 @@ tflm_cc_library(
         "conv_test.h",
     ],
     deps = [
+        ":allocation_failure_test_util",
         ":kernel_runner",
         ":micro_ops",
         "//tensorflow/lite/micro:micro_common",
@@ -797,6 +814,7 @@ tflm_cc_test(
         "depthwise_conv_test.cc",
     ],
     deps = [
+        ":allocation_failure_test_util",
         ":kernel_runner",
         "//tensorflow/lite/micro:micro_arena_constants",
         "//tensorflow/lite/micro:micro_common",
@@ -1620,6 +1638,7 @@ tflm_cc_test(
         "transpose_conv_test.cc",
     ],
     deps = [
+        ":allocation_failure_test_util",
         ":kernel_runner",
         ":micro_ops",
         "//tensorflow/lite/micro:micro_common",

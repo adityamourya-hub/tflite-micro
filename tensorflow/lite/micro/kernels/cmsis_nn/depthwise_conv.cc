@@ -55,7 +55,7 @@ void* Init(TfLiteContext* context, const char* buffer, size_t length) {
 }
 
 TfLiteStatus Prepare(TfLiteContext* context, TfLiteNode* node) {
-  TFLITE_DCHECK(node->user_data != nullptr);
+  TF_LITE_ENSURE(context, node->user_data != nullptr);
   TFLITE_DCHECK(node->builtin_data != nullptr);
 
   OpData* data = static_cast<OpData*>(node->user_data);
@@ -129,6 +129,11 @@ TfLiteStatus Prepare(TfLiteContext* context, TfLiteNode* node) {
     data->reference_op_data.per_channel_output_shift =
         reinterpret_cast<int32_t*>(context->AllocatePersistentBuffer(
             context, num_channels * sizeof(int32_t)));
+    TF_LITE_ENSURE(
+        context,
+        data->reference_op_data.per_channel_output_multiplier != nullptr);
+    TF_LITE_ENSURE(context,
+                   data->reference_op_data.per_channel_output_shift != nullptr);
   }
 
   TF_LITE_ENSURE_STATUS(CalculateOpDataDepthwiseConv(

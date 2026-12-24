@@ -17,6 +17,7 @@ limitations under the License.
 #define TENSORFLOW_LITE_MICRO_KERNELS_CONV_TEST_H_
 
 #include "tensorflow/lite/micro/builtin_op_data.h"
+#include "tensorflow/lite/micro/kernels/allocation_failure_test_util.h"
 #include "tensorflow/lite/micro/kernels/conv.h"
 #include "tensorflow/lite/micro/kernels/kernel_runner.h"
 #include "tensorflow/lite/micro/kernels/micro_ops.h"
@@ -60,6 +61,12 @@ void ValidateConvGoldens(TfLiteTensor* tensors, int tensors_size,
                          const TfLiteConvParams* conv_params,
                          TFLMRegistration registration, T* output_data,
                          float tolerance = 1e-5) {
+  int inputs_array_data[] = {3, 0, 1, 2};
+  int outputs_array_data[] = {1, 3};
+  ExpectPrepareFailsOnAnyAllocationFailure(
+      registration, tensors, IntArrayFromInts(inputs_array_data),
+      IntArrayFromInts(outputs_array_data), conv_params);
+
   TfLiteStatus status = InvokeConv(tensors, tensors_size, output_length,
                                    conv_params, registration, output_data);
   ASSERT_EQ(status, kTfLiteOk);

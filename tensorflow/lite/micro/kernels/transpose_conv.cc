@@ -85,6 +85,8 @@ TfLiteStatus CalculateOpData(TfLiteContext* context, TfLiteNode* node,
     TF_LITE_ENSURE(context, filter != nullptr);
     TfLiteTensor* bias =
         micro_context->AllocateTempInputTensor(node, kTransposeConvBiasTensor);
+    TF_LITE_ENSURE(
+        context, bias != nullptr || !HasInput(node, kTransposeConvBiasTensor));
     TfLiteTensor* output = micro_context->AllocateTempOutputTensor(
         node, kTransposeConvOutputTensor);
     TF_LITE_ENSURE(context, output != nullptr);
@@ -129,7 +131,7 @@ void* TransposeConvInit(TfLiteContext* context, const char* buffer,
 }
 
 TfLiteStatus TransposeConvPrepare(TfLiteContext* context, TfLiteNode* node) {
-  TFLITE_DCHECK(node->user_data != nullptr);
+  TF_LITE_ENSURE(context, node->user_data != nullptr);
   TFLITE_DCHECK(node->builtin_data != nullptr);
 
   OpData* data = static_cast<OpData*>(node->user_data);
@@ -168,6 +170,8 @@ TfLiteStatus TransposeConvPrepare(TfLiteContext* context, TfLiteNode* node) {
   data->per_channel_output_shift =
       static_cast<int32_t*>(context->AllocatePersistentBuffer(
           context, num_channels * sizeof(int32_t)));
+  TF_LITE_ENSURE(context, data->per_channel_output_multiplier != nullptr);
+  TF_LITE_ENSURE(context, data->per_channel_output_shift != nullptr);
 
   // Quantized kernels use an int32 scratch buffer.
   if (input->type == kTfLiteInt8) {

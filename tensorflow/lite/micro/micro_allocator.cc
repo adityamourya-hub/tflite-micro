@@ -516,6 +516,10 @@ SubgraphAllocations* MicroAllocator::StartModelAllocation(const Model* model) {
       persistent_buffer_allocator_->AllocatePersistentBuffer(
           sizeof(MicroBuiltinDataAllocator),
           alignof(MicroBuiltinDataAllocator));
+  if (data_allocator_buffer == nullptr) {
+    MicroPrintf("Failed to allocate memory for the builtin data allocator.");
+    return nullptr;
+  }
   builtin_data_allocator_ = new (data_allocator_buffer)
       MicroBuiltinDataAllocator(persistent_buffer_allocator_);
 

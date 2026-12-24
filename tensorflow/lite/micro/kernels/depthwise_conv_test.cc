@@ -17,6 +17,7 @@ limitations under the License.
 #include <type_traits>
 
 #include "tensorflow/lite/micro/builtin_op_data.h"
+#include "tensorflow/lite/micro/kernels/allocation_failure_test_util.h"
 #include "tensorflow/lite/micro/kernels/internal/tensor_ctypes.h"
 #include "tensorflow/lite/micro/kernels/kernel_runner.h"
 #include "tensorflow/lite/micro/micro_arena_constants.h"
@@ -71,6 +72,9 @@ void ValidateDepthwiseConvGoldens(const T* expected_output_data,
   conv_params->depth_multiplier = depth_mul;
 
   const char* init_data = reinterpret_cast<const char*>(conv_params);
+
+  ExpectPrepareFailsOnAnyAllocationFailure(registration, tensors, inputs_array,
+                                           outputs_array, conv_params);
 
   // TODO(b/154240825): Use a test macro here which fails and returns.
   ASSERT_EQ(runner.InitAndPrepare(init_data), kTfLiteOk);
@@ -279,6 +283,41 @@ TEST(DepthwiseConvTest, SimpleTest) {
   tflite::testing::TestDepthwiseConvFloat(
       input_shape, input_values, filter_shape, filter_values, bias_shape,
       bias_values, golden, output_shape, &conv_params, output_data);
+}
+
+TEST(DepthwiseConvTest, OmittedOptionalBiasIsNotAnAllocationFailure) {
+  int input_shape[] = {4, 1, 3, 2, 2};
+  const float input_values[] = {1, 2, 7, 8, 3, 4, 9, 10, 5, 6, 11, 12};
+  int filter_shape[] = {4, 1, 2, 2, 4};
+  const float filter_values[] = {1, 2, 3, 4, -9, 10,  -11, 12,
+                                 5, 6, 7, 8, 13, -14, 15,  -16};
+  int output_shape[] = {4, 1, 2, 1, 4};
+  float output_data[8];
+  TfLiteTensor tensors[] = {
+      tflite::testing::CreateTensor(
+          input_values, tflite::testing::IntArrayFromInts(input_shape)),
+      tflite::testing::CreateTensor(
+          filter_values, tflite::testing::IntArrayFromInts(filter_shape)),
+      tflite::testing::CreateTensor(
+          output_data, tflite::testing::IntArrayFromInts(output_shape)),
+  };
+
+  TfLiteDepthwiseConvParams conv_params = {};
+  conv_params.padding = kTfLitePaddingValid;
+  conv_params.activation = kTfLiteActNone;
+  conv_params.depth_multiplier = 2;
+  conv_params.dilation_width_factor = 1;
+  conv_params.dilation_height_factor = 1;
+  conv_params.stride_height = 1;
+  conv_params.stride_width = 1;
+
+  int inputs_array_data[] = {3, 0, 1, kTfLiteOptionalTensor};
+  int outputs_array_data[] = {1, 2};
+  tflite::micro::KernelRunner runner(
+      tflite::Register_DEPTHWISE_CONV_2D(), tensors, /*tensors_size=*/3,
+      tflite::testing::IntArrayFromInts(inputs_array_data),
+      tflite::testing::IntArrayFromInts(outputs_array_data), &conv_params);
+  EXPECT_EQ(runner.InitAndPrepare(), kTfLiteOk);
 }
 
 TEST(DepthwiseConvTest, SimpleTestRelu) {

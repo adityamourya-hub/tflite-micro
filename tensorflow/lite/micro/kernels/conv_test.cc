@@ -129,6 +129,32 @@ TEST(ConvTest, SimpleTestFloat) {
       output_data);
 }
 
+#if !defined(VISION_P6)  // The Vision P6 kernel requires a bias tensor.
+TEST(ConvTest, OmittedOptionalBiasIsNotAnAllocationFailure) {
+  float output_data[tflite::testing::kOutputElements];
+  TfLiteTensor tensors[] = {
+      tflite::testing::CreateTensor(
+          tflite::testing::kInputData,
+          tflite::testing::IntArrayFromInts(tflite::testing::kInputShape)),
+      tflite::testing::CreateTensor(
+          tflite::testing::kFilterData,
+          tflite::testing::IntArrayFromInts(tflite::testing::kFilterShape)),
+      tflite::testing::CreateTensor(
+          output_data,
+          tflite::testing::IntArrayFromInts(tflite::testing::kOutputShape)),
+  };
+
+  int inputs_array_data[] = {3, 0, 1, kTfLiteOptionalTensor};
+  int outputs_array_data[] = {1, 2};
+  tflite::micro::KernelRunner runner(
+      tflite::Register_CONV_2D(), tensors, /*tensors_size=*/3,
+      tflite::testing::IntArrayFromInts(inputs_array_data),
+      tflite::testing::IntArrayFromInts(outputs_array_data),
+      &tflite::testing::common_conv_params);
+  EXPECT_EQ(runner.InitAndPrepare(), kTfLiteOk);
+}
+#endif  // !defined(VISION_P6)
+
 TEST(ConvTest, InputAndFilterSameWidthHeight) {
   const int output_dims_count = 2;
   float output_data[output_dims_count];

@@ -33,8 +33,10 @@ NonPersistentArenaBufferAllocator::~NonPersistentArenaBufferAllocator() {}
 uint8_t* NonPersistentArenaBufferAllocator::AllocateTemp(size_t size,
                                                          size_t alignment) {
   uint8_t* const aligned_result = AlignPointerUp(next_temp_, alignment);
-  const size_t available_memory = buffer_tail_ - aligned_result;
-  if (available_memory < size) {
+  // Aligning can move the result past the end of the available memory.
+  const size_t available_memory =
+      aligned_result < buffer_tail_ ? buffer_tail_ - aligned_result : 0;
+  if (aligned_result > buffer_tail_ || available_memory < size) {
     MicroPrintf(
         "Failed to allocate temp memory. Requested: %u, "
         "available %u, missing: %u",
@@ -165,7 +167,8 @@ size_t NonPersistentArenaBufferAllocator::GetAvailableMemory(
     size_t alignment) const {
   uint8_t* const aligned_temp = AlignPointerUp(next_temp_, alignment);
   uint8_t* const aligned_tail = AlignPointerDown(buffer_tail_, alignment);
-  return aligned_tail - aligned_temp;
+  // Aligning can move the start of the available memory past its end.
+  return aligned_temp < aligned_tail ? aligned_tail - aligned_temp : 0;
 }
 
 }  // namespace micro

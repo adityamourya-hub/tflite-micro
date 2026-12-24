@@ -18,6 +18,7 @@ limitations under the License.
 #include <type_traits>
 
 #include "tensorflow/lite/micro/builtin_op_data.h"
+#include "tensorflow/lite/micro/kernels/allocation_failure_test_util.h"
 #include "tensorflow/lite/micro/kernels/kernel_runner.h"
 #include "tensorflow/lite/micro/micro_common.h"
 #include "tensorflow/lite/micro/micro_utils.h"
@@ -94,6 +95,13 @@ void ValidateTransposeConvGoldens(TfLiteTensor* tensors, int tensors_size,
                                   int output_length,
                                   const TfLiteConvParams* conv_params,
                                   T* output_data, float tolerance = 1e-5f) {
+  int inputs_array_data[] = {4, 0, 1, 2, 3};
+  int outputs_array_data[] = {1, 4};
+  ExpectPrepareFailsOnAnyAllocationFailure(
+      tflite::Register_TRANSPOSE_CONV(), tensors,
+      IntArrayFromInts(inputs_array_data), IntArrayFromInts(outputs_array_data),
+      conv_params);
+
   TfLiteStatus status = InvokeTransposeConv(
       tensors, tensors_size, output_length, conv_params, output_data);
   ASSERT_EQ(status, kTfLiteOk);

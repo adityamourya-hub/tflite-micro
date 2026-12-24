@@ -30,12 +30,14 @@ $(eval $(call microlite_test,kernel_conv_test,\
   $(TENSORFLOW_ROOT)tensorflow/lite/micro/kernels/conv_test.cc \
   $(TENSORFLOW_ROOT)tensorflow/lite/micro/kernels/conv_test_common.cc \
   $(TENSORFLOW_ROOT)tensorflow/lite/micro/kernels/testdata/conv_test_data.cc,\
+  $(TENSORFLOW_ROOT)tensorflow/lite/micro/kernels/allocation_failure_test_util.h \
   $(TENSORFLOW_ROOT)tensorflow/lite/micro/kernels/conv_test.h \
   $(TENSORFLOW_ROOT)tensorflow/lite/micro/kernels/testdata/conv_test_data.h))
 
 $(eval $(call microlite_test,kernel_transpose_conv_test,\
   $(TENSORFLOW_ROOT)tensorflow/lite/micro/kernels/transpose_conv_test.cc \
   $(TENSORFLOW_ROOT)tensorflow/lite/micro/kernels/conv_test_common.cc,\
+  $(TENSORFLOW_ROOT)tensorflow/lite/micro/kernels/allocation_failure_test_util.h \
   $(TENSORFLOW_ROOT)tensorflow/lite/micro/kernels/conv_test.h))
 
 $(eval $(call microlite_test,kernel_lstm_eval_test,\

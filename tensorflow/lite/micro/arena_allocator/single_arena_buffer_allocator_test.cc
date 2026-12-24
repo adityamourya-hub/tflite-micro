@@ -289,4 +289,27 @@ TEST(SingleArenaBufferAllocatorTest, TestIsAllTempDeallocated) {
   EXPECT_EQ(allocator.IsAllTempDeallocated(), true);
 }
 
+// Aligning the next temp address can move it past the end of the arena, in
+// which case no memory is available.
+TEST(SingleArenaBufferAllocatorTest,
+     TestNoMemoryAvailableWhenAlignmentExceedsArena) {
+  constexpr size_t arena_size = 40;
+  alignas(16) uint8_t arena[arena_size];
+  tflite::SingleArenaBufferAllocator allocator(arena, arena_size);
+
+  EXPECT_NE(nullptr, allocator.AllocateTemp(/*size=*/33, /*alignment=*/1));
+
+  EXPECT_EQ(static_cast<size_t>(0),
+            allocator.GetAvailableMemory(/*alignment=*/16));
+  EXPECT_EQ(nullptr, allocator.AllocateTemp(/*size=*/0, /*alignment=*/16));
+  // The size that a wrapped around GetAvailableMemory() would have returned.
+  EXPECT_EQ(nullptr, allocator.AllocateTemp(/*size=*/static_cast<size_t>(-16),
+                                            /*alignment=*/16));
+
+  // The remaining bytes are still usable with a smaller alignment.
+  EXPECT_EQ(static_cast<size_t>(7),
+            allocator.GetAvailableMemory(/*alignment=*/1));
+  EXPECT_NE(nullptr, allocator.AllocateTemp(/*size=*/7, /*alignment=*/1));
+}
+
 TF_LITE_MICRO_TESTS_MAIN

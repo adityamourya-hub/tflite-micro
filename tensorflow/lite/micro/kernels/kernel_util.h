@@ -156,6 +156,14 @@ inline int SizeOfDimension(const TfLiteTensor* t, int dim) {
 inline int NumInputs(const TfLiteNode* node) {
   return node->inputs == nullptr ? 0 : node->inputs->size;
 }
+// Returns false if the input was omitted from the model, either because the
+// node has fewer inputs or because the input is marked as optional. This tells
+// apart the two cases in which MicroContext::AllocateTempInputTensor() returns
+// nullptr: an omitted optional input, and an allocation failure.
+inline bool HasInput(const TfLiteNode* node, int index) {
+  return index < NumInputs(node) &&
+         node->inputs->data[index] != kTfLiteOptionalTensor;
+}
 inline int NumOutputs(const TfLiteNode* node) {
   return node->outputs == nullptr ? 0 : node->outputs->size;
 }
@@ -309,6 +317,7 @@ using micro::CalculateActivationRangeQuantized;
 using micro::CheckedShapeProduct;
 using micro::CheckedShapeProductToInt;
 using micro::GetQuantizedConvolutionMultipler;
+using micro::HasInput;
 using micro::HaveSameShapes;
 using micro::IsConstantOrPersistentTensor;
 using micro::IsConstantTensor;

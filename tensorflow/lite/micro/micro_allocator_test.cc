@@ -276,6 +276,23 @@ TEST(MicroAllocatorTest, TestFailsWhenModelStartsTwice) {
   EXPECT_EQ(nullptr, allocator->StartModelAllocation(model));
 }
 
+TEST(MicroAllocatorTest, TestFailsWhenArenaIsExhaustedBeforeModelStarts) {
+  const tflite::Model* model = tflite::testing::GetSimpleMockModel();
+  constexpr size_t arena_size = 1024;
+  uint8_t arena[arena_size];
+  tflite::SingleArenaBufferAllocator* memory_allocator =
+      tflite::SingleArenaBufferAllocator::Create(arena, arena_size);
+  tflite::GreedyMemoryPlanner memory_planner;
+  tflite::MicroAllocator* allocator =
+      tflite::MicroAllocator::Create(memory_allocator, &memory_planner);
+  ASSERT_NE(nullptr, allocator);
+
+  EXPECT_NE(nullptr, memory_allocator->AllocatePersistentBuffer(
+                         memory_allocator->GetAvailableMemory(/*alignment=*/1),
+                         /*alignment=*/1));
+  EXPECT_EQ(nullptr, allocator->StartModelAllocation(model));
+}
+
 TEST(MicroAllocatorTest, TestFailsWithWrongSequence) {
   const tflite::Model* model = tflite::testing::GetSimpleMockModel();
   tflite::ScratchBufferHandle* scratch_buffer_handles = nullptr;

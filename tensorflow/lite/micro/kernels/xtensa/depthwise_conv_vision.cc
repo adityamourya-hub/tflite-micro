@@ -59,6 +59,7 @@ TfLiteStatus DepthwiseConvPrepareVision(TfLiteContext* context,
       SizeOfDimension(filter, kDepthwiseConvQuantizedDimension);
   data->per_channel_output_shift_int8 = static_cast<int8_t*>(
       context->AllocatePersistentBuffer(context, num_channels));
+  TF_LITE_ENSURE(context, data->per_channel_output_shift_int8 != nullptr);
 
   for (int i = 0; i < num_channels; i++) {
     data->per_channel_output_shift_int8[i] = static_cast<int8_t>(
@@ -124,6 +125,7 @@ TfLiteStatus DepthwiseConvPrepareVision(TfLiteContext* context,
     const size_t bytes_unpacked = filter->bytes * 2;
     filter_int8.data.data = micro_context->AllocateTempBuffer(
         bytes_unpacked, tflite::MicroArenaBufferAlignment());
+    TF_LITE_ENSURE(context, filter_int8.data.data != nullptr);
     filter_int8.dims = filter->dims;
     filter_int8.type = kTfLiteInt8;
     tflite::micro::tensor_utils::UnpackDenseInt4IntoInt8(
